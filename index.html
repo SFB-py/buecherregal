@@ -1,0 +1,891 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Regal">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1d1712">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="robots" content="noindex">
+<title>Bücherregal</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3' y='3' width='5' height='18' rx='1' fill='%23c98b4a'/%3E%3Crect x='9.5' y='6' width='5' height='15' rx='1' fill='%23e9d9bd'/%3E%3Crect x='16' y='4' width='5' height='17' rx='1' fill='%238a5a2b'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --wand: #1d1712; --wand2: #261e17; --holz: #7a4f2a; --holz-hell: #a06c3c; --holz-dunkel: #4d3018;
+    --text: #f1e7d6; --leise: #b8a88f; --akzent: #e2a55a; --karte: #2b221a; --linie: #46382b;
+    --reihe: 214px; --brett: 16px;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--wand); }
+  body { margin: 0; color: var(--text); font: 15px/1.5 "Segoe UI", system-ui, sans-serif;
+         background: radial-gradient(1200px 500px at 50% -100px, #33281e, var(--wand)); min-height: 100vh; }
+  header { position: sticky; top: 0; z-index: 5; background: rgba(29,23,18,.93); backdrop-filter: blur(6px);
+           border-bottom: 1px solid var(--linie); padding: 12px 16px; }
+  .kopf { max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+  h1 { font: 600 22px Georgia, "Times New Roman", serif; margin: 0; letter-spacing: .3px; }
+  .zahl { color: var(--leise); font-size: 13px; }
+  .filter { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+  .filter button { background: transparent; color: var(--leise); border: 1px solid var(--linie); border-radius: 999px;
+                   padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .filter button:hover { color: var(--text); border-color: var(--leise); }
+  .filter button[aria-pressed="true"] { background: var(--akzent); border-color: var(--akzent); color: #24180c; font-weight: 600; }
+  #suche { background: var(--karte); border: 1px solid var(--linie); color: var(--text); border-radius: 8px;
+           padding: 6px 10px; font: inherit; width: 200px; max-width: 100%; }
+  #suche::placeholder { color: var(--leise); }
+  :focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+  main { max-width: 1200px; margin: 0 auto; padding: 8px 16px 60px; }
+  .hinweis { color: var(--leise); font-size: 13px; padding: 10px 0 0; min-height: 30px; }
+  section { margin-top: 26px; }
+  h2 { font: 600 17px Georgia, serif; margin: 0 0 4px; display: flex; align-items: baseline; gap: 10px; }
+  h2 small { font: 13px "Segoe UI", sans-serif; color: var(--leise); }
+  .regal { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 14px; padding: 0 14px;
+           background-image: linear-gradient(to bottom, transparent calc(var(--reihe) - var(--brett)),
+             var(--holz-hell) calc(var(--reihe) - var(--brett)), var(--holz) calc(var(--reihe) - 10px), var(--holz-dunkel) var(--reihe));
+           background-size: 100% var(--reihe); border-left: 8px solid var(--holz-dunkel); border-right: 8px solid var(--holz-dunkel);
+           background-color: var(--wand2); border-radius: 3px; box-shadow: inset 0 12px 18px -10px rgba(0,0,0,.6); }
+  .buch { height: var(--reihe); padding: 0 0 var(--brett); display: flex; align-items: flex-end; background: none; border: 0;
+          cursor: pointer; position: relative; color: inherit; font: inherit; }
+  .buch .cover { height: 172px; width: auto; max-width: 150px; min-width: 96px; display: block; border-radius: 2px 4px 4px 2px;
+                 box-shadow: 0 0 0 1px rgba(0,0,0,.35), 4px 0 10px rgba(0,0,0,.55); transition: transform .15s ease; transform-origin: bottom center;
+                 object-fit: cover; background: #3a2d21; }
+  .buch:hover .cover, .buch:focus-visible .cover { transform: translateY(-6px) scale(1.04); }
+  .ersatz { width: 116px; padding: 12px 9px; display: flex; flex-direction: column; justify-content: space-between; text-align: left;
+            border-left: 6px solid rgba(0,0,0,.28); overflow: hidden; }
+  .ersatz b { font: 600 13px/1.25 Georgia, serif; color: #fbf3e4; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+  .ersatz span { font-size: 11px; color: rgba(255,255,255,.75); }
+  .buch.wunsch .cover { opacity: .45; filter: saturate(.55); }
+  .buch.wunsch:hover .cover, .buch.wunsch:focus-visible .cover { opacity: .9; filter: none; }
+  .etikett { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--brett) + 8px); white-space: nowrap;
+             font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: #f1e7d6; color: #3a2a18; box-shadow: 0 1px 4px rgba(0,0,0,.5); pointer-events: none; }
+  .etikett.liest { background: var(--akzent); color: #24180c; }
+  .etikett.naechstes { background: #9cc4a5; color: #14301c; }
+  .punkt { position: absolute; top: 34px; right: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--akzent); color: #24180c;
+           font-size: 12px; line-height: 20px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.6); pointer-events: none; }
+  .punkt.vorab { background: #9cc4a5; color: #14301c; font-weight: 700; }
+  .punkt.fehlt { background: var(--karte); color: var(--leise); border: 1px dashed var(--leise); line-height: 18px; }
+  .etikett.kauf { background: #e9c46a; color: #2a1e08; }
+  .etikett.verliehen { background: #b9a6d9; color: #20143a; }
+  .buch.fort .cover { opacity: .6; }
+  .verleih { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 12px; font-size: 13.5px; }
+  .verleih input { background: #17120d; border: 1px solid var(--linie); color: var(--text); border-radius: 6px; padding: 5px 8px; font: inherit; width: 190px; }
+  .verleih label { color: var(--leise); }
+  .fehlliste { background: var(--karte); border: 1px solid var(--linie); border-radius: 10px; padding: 14px; margin-top: 14px; }
+  .fehlliste h4 { font: 600 14px Georgia, serif; margin: 10px 0 2px; }
+  .fehlliste ul { margin: 0; padding: 0; list-style: none; columns: 2 280px; column-gap: 24px; }
+  .fehlliste li { padding: 2px 0; font-size: 14px; break-inside: avoid; }
+  .fehlliste li button, .wieder .buchlink, .kauf h4 button { background: none; border: 0; color: var(--text); font: inherit; cursor: pointer; padding: 0; text-align: left;
+                         text-decoration: underline dotted var(--leise); text-underline-offset: 3px; }
+  .fehlliste li span { color: var(--leise); font-size: 12.5px; }
+  .wieder { background: var(--karte); border: 1px solid var(--linie); border-left: 4px solid var(--akzent); border-radius: 10px; padding: 14px 16px; margin-top: 14px; }
+  .wieder .text { font: 16px/1.5 Georgia, serif; margin: 2px 0 8px; overflow-wrap: anywhere; }
+  .wieder .fuss { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; color: var(--leise); font-size: 13px; }
+  .wieder .fuss .knopf { margin-left: auto; }
+  .kauf { display: grid; grid-template-columns: 26px 58px 1fr; gap: 12px; align-items: start; padding: 12px 0; border-bottom: 1px solid var(--linie); }
+  .kauf .rang { font: 600 22px Georgia, serif; color: var(--akzent); text-align: center; }
+  .kauf .cover { width: 58px; height: 86px; object-fit: cover; border-radius: 2px; box-shadow: 0 3px 8px rgba(0,0,0,.5); }
+  .kauf .ersatz { padding: 5px; } .kauf .ersatz b { font-size: 9px; } .kauf .ersatz span { display: none; }
+  .kauf h4 { margin: 0; font: 600 16px/1.25 Georgia, serif; }
+  .kauf .klein { margin: 0; }
+  .kauf .warum { margin: 4px 0 0; font-size: 14px; }
+  .kauf .reihe { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+  .kauf .reihe a { text-decoration: none; }
+  .kauf.spaeter { opacity: .8; }
+  .aktionen { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; align-items: center; }
+  .formular { display: grid; grid-template-columns: max-content 1fr; gap: 8px 12px; align-items: center; margin-top: 12px; }
+  .formular input, .formular select { background: #17120d; border: 1px solid var(--linie); color: var(--text); border-radius: 6px; padding: 6px 8px; font: inherit; width: 100%; }
+  .formular label { color: var(--leise); font-size: 13.5px; }
+  .zeile { display: flex; gap: 8px; }
+  .fehler { color: #e59a8a; } .ok { color: #9cc4a5; }
+  .leer { color: var(--leise); padding: 40px 0; text-align: center; }
+
+  dialog { border: 1px solid var(--linie); border-radius: 12px; background: var(--karte); color: var(--text); padding: 0;
+           width: min(880px, calc(100vw - 24px)); max-height: calc(100vh - 40px); box-shadow: 0 20px 60px rgba(0,0,0,.7); }
+  dialog::backdrop { background: rgba(10,7,4,.72); }
+  .detail { display: grid; grid-template-columns: 220px 1fr; gap: 24px; padding: 24px; }
+  .detail .links { position: sticky; top: 0; align-self: start; }
+  .detail .cover { width: 100%; height: auto; max-height: 330px; object-fit: contain; border-radius: 3px; box-shadow: 0 6px 18px rgba(0,0,0,.6); background: transparent; }
+  .detail .ersatz { width: 100%; height: 300px; border-radius: 3px; }
+  .detail .ersatz b { font-size: 18px; }
+  .detail h3 { font: 600 24px/1.2 Georgia, serif; margin: 0 30px 2px 0; }
+  .autor { color: var(--leise); margin: 0 0 12px; }
+  .marken { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+  .marke { font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--linie); color: var(--leise); }
+  .marke.an { background: var(--akzent); border-color: var(--akzent); color: #24180c; font-weight: 600; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 0 0 14px; font-size: 14px; }
+  dt { color: var(--leise); } dd { margin: 0; }
+  .kaufen { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+  .kaufen a { display: block; text-align: center; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-weight: 600; font-size: 14px;
+              background: var(--akzent); color: #24180c; }
+  .kaufen a.zweit { background: transparent; color: var(--text); border: 1px solid var(--linie); }
+  .kaufen a:hover { filter: brightness(1.1); }
+  .zu { position: absolute; top: 10px; right: 12px; background: none; border: 0; color: var(--leise); font-size: 26px; line-height: 1; cursor: pointer; padding: 4px 8px; }
+  .zu:hover { color: var(--text); }
+  .kasten { border-top: 1px solid var(--linie); margin-top: 16px; padding-top: 12px; }
+  .kasten > h4 { margin: 0 0 6px; font: 600 12px "Segoe UI", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--akzent); }
+  .quelle { color: var(--leise); font-size: 12px; }
+  .md { font-size: 14.5px; overflow-wrap: anywhere; }
+  .md h4 { font: 600 17px Georgia, serif; margin: 20px 0 6px; color: var(--akzent); }
+  .md h5 { font: 600 14.5px "Segoe UI", sans-serif; margin: 14px 0 4px; }
+  .md p { margin: 6px 0; } .md ul, .md ol { margin: 4px 0; padding-left: 20px; } .md li { margin: 3px 0; }
+  .md blockquote { margin: 8px 0; padding: 6px 12px; border-left: 3px solid var(--holz-hell); background: rgba(255,255,255,.04); color: var(--leise); }
+  .md table { border-collapse: collapse; margin: 8px 0; font-size: 13.5px; display: block; overflow-x: auto; }
+  .md th, .md td { border: 1px solid var(--linie); padding: 4px 8px; text-align: left; vertical-align: top; }
+  .md th { background: rgba(255,255,255,.05); }
+  .md .wl { color: #d9c19a; border-bottom: 1px dotted var(--leise); }
+  .md code { background: rgba(255,255,255,.08); padding: 0 4px; border-radius: 3px; }
+  .knopf { background: transparent; color: var(--text); border: 1px solid var(--linie); border-radius: 8px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .knopf:hover { border-color: var(--leise); }
+  .knopf.voll { background: var(--akzent); border-color: var(--akzent); color: #24180c; font-weight: 600; }
+  .knopf:disabled { opacity: .5; cursor: default; }
+  #leiste { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-top: 12px; }
+  .lese { background: var(--karte); border: 1px solid var(--linie); border-radius: 10px; padding: 14px; display: grid; grid-template-columns: 74px 1fr; gap: 14px; }
+  .lese .cover { width: 74px; height: 110px; object-fit: cover; border-radius: 2px; box-shadow: 0 3px 8px rgba(0,0,0,.5); cursor: pointer; }
+  .lese .ersatz { padding: 6px; } .lese .ersatz b { font-size: 10px; } .lese .ersatz span { display: none; }
+  .lese h3 { margin: 0; font: 600 16px/1.25 Georgia, serif; }
+  .lese .klein { color: var(--leise); font-size: 12.5px; }
+  .ueber { font: 600 11px "Segoe UI", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--akzent); margin: 0 0 4px; }
+  .balken { height: 8px; border-radius: 4px; background: #17120d; margin: 9px 0 5px; overflow: hidden; }
+  .balken i { display: block; height: 100%; background: var(--akzent); border-radius: 4px; }
+  .seite { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font-size: 13px; }
+  .seite input { width: 68px; background: #17120d; border: 1px solid var(--linie); color: var(--text); border-radius: 6px; padding: 4px 6px; font: inherit; }
+  .seite .ok { color: #9cc4a5; } .seite .fehler { color: #e59a8a; }
+  .schlange { background: var(--karte); border: 1px solid var(--linie); border-radius: 10px; padding: 14px; }
+  .schlange ol { margin: 0; padding: 0; list-style: none; }
+  .schlange li { display: flex; gap: 10px; align-items: baseline; padding: 4px 0; font-size: 14px; }
+  .schlange li button { background: none; border: 0; color: var(--text); font: inherit; cursor: pointer; padding: 0; text-align: left; text-decoration: underline dotted var(--leise); text-underline-offset: 3px; }
+  .schlange .nr { color: var(--akzent); font-weight: 600; width: 14px; }
+  .schlange .frist { margin-left: auto; color: var(--leise); font-size: 12.5px; white-space: nowrap; }
+  .blatt { padding: 22px 24px 24px; }
+  .blatt h3 { font: 600 22px Georgia, serif; margin: 0 30px 4px 0; }
+  .blatt .klein { color: var(--leise); font-size: 13px; margin: 0 0 14px; }
+  .blatt h4 { font: 600 15px Georgia, serif; margin: 16px 0 4px; }
+  .blatt h4 button { background: none; border: 0; color: var(--akzent); font: inherit; cursor: pointer; padding: 0; }
+  .blatt ul { margin: 0; padding: 0; list-style: none; }
+  .blatt li { padding: 4px 0 4px 24px; position: relative; font-size: 14.5px; }
+  .blatt li::before { content: "☐"; position: absolute; left: 2px; color: var(--leise); }
+  .kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .kachel { border: 1px solid var(--linie); border-radius: 10px; padding: 10px 12px; }
+  .kachel b { display: block; font: 600 24px Georgia, serif; }
+  .kachel span { color: var(--leise); font-size: 12.5px; }
+  .blatt table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .blatt th, .blatt td { padding: 5px 8px; border-bottom: 1px solid var(--linie); text-align: right; font-variant-numeric: tabular-nums; }
+  .blatt th { color: var(--leise); font-weight: 500; font-size: 12.5px; }
+  .blatt th:first-child, .blatt td:first-child { text-align: left; }
+  .blatt tfoot td { font-weight: 600; border-bottom: 0; }
+  .tipp { color: var(--leise); font-size: 12px; margin-top: 10px; }
+  @media (max-width: 640px) {
+    .detail { grid-template-columns: 1fr; padding: 18px; }
+    .detail .links { position: static; display: grid; grid-template-columns: 110px 1fr; gap: 14px; align-items: end; }
+    .detail .ersatz { height: 160px; } .detail .ersatz b { font-size: 13px; }
+    .filter { margin-left: 0; } #suche { width: 100%; }
+    /* Handy: Kopf scrollt mit (sonst verdeckt er das halbe Regal), Platz für Notch und Home-Balken */
+    header { position: static; padding: calc(10px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left)); }
+    main { padding-bottom: env(safe-area-inset-bottom); }
+    .filter { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+    .filter button { flex: none; padding: 7px 13px; }
+    .knopf { padding-top: 8px; padding-bottom: 8px; }
+    input, select, textarea { font-size: 16px !important; } /* iOS zoomt sonst beim Antippen hinein */
+    #k-handy { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .buch .cover { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="kopf">
+    <h1>Bücherregal</h1>
+    <span class="zahl" id="zahl"></span>
+    <button class="knopf voll" id="k-neu" type="button">+ Buch</button>
+    <button class="knopf" id="k-kaufen" type="button">Kaufen</button>
+    <button class="knopf" id="k-umsetzung" type="button">Umsetzung</button>
+    <button class="knopf" id="k-statistik" type="button">Statistik</button>
+    <button class="knopf" id="k-handy" type="button" hidden>Handy</button>
+    <div class="filter" id="filter" role="group" aria-label="Filter"></div>
+    <input id="suche" type="search" placeholder="Titel oder Autor suchen" aria-label="Suche">
+  </div>
+</header>
+<main>
+  <div class="hinweis" id="hinweis" role="status">Lese den Vault …</div>
+  <div id="leiste"></div>
+  <div id="wieder"></div>
+  <div id="fehlliste"></div>
+  <div id="regale"></div>
+</main>
+<dialog id="dialog" aria-labelledby="d-titel"></dialog>
+
+<script>window.REGAL_STAND = "11.12.2026, 12:27 Uhr";</script>
+<script>
+/* STAND ist nur im öffentlichen Schnappschuss gesetzt (python regal.py --export). Dann ist die Seite eine reine
+   Nur-Lese-Ansicht: Daten aus daten.json, keine Schreib-Knöpfe, nichts aus den Buchnotizen. */
+const STAND = window.REGAL_STAND || '';
+const FILTER = [
+  ['alle', 'Alle', b => true],
+  ['da', 'Zuhause', b => b.da],
+  ['wunsch', 'Wunschliste', b => !b.da],
+  ['gelesen', 'Gelesen', b => b.status === 'gelesen'],
+  ['notiz', 'Mit Notizen', b => !!b.notiz || !!b.recherche],
+  ['ohne', 'Notizen fehlen', b => notizFehlt(b)],
+  ['verliehen', 'Verliehen', b => !!b.verliehen_an],
+];
+if (STAND) FILTER.splice(4);  /* ohne „Mit Notizen“, „Notizen fehlen“, „Verliehen“ */
+/* Gelesen, aber noch keine Buchnotiz im Vault (eine Vorab-Recherche zählt nicht als Buchnotiz). */
+const notizFehlt = b => !STAND && b.status === 'gelesen' && !b.notiz;
+const REIHENFOLGE = ['Business & Unternehmensführung', 'Finanzen & Investieren', 'Bauingenieurwesen & Fachwissen',
+  'Persönlichkeit & Produktivität', 'Gesundheit & Ernährung', 'Politik, Gesellschaft & Geschichte',
+  'Wissenschaft & Technik', 'Philosophie & Religion', 'Romane & Belletristik'];
+const STATUS = { liest: 'lese gerade', naechstes: 'als Nächstes', gelesen: 'gelesen', da: 'zuhause, ungelesen', wunsch: 'Wunschliste' };
+const FARBEN = ['#6b3a2e', '#2f4a5c', '#3f5a3a', '#5a4a2c', '#4a3558', '#2f5450', '#6a3044', '#3a3f66'];
+
+let buecher = [], vault = '', aktiv = 'alle', timer = null;
+let verlauf = [];
+let lesen = { seiten_pro_stunde: 30, seiten_pro_stunde_englisch: 20, lesezeit_pro_woche_h: 7 };
+const $ = id => document.getElementById(id);
+
+function el(tag, klasse, text) {
+  const e = document.createElement(tag);
+  if (klasse) e.className = klasse;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function coverBild(b) {
+  if (b.cover) {
+    const img = el('img', 'cover');
+    img.src = b.cover; img.alt = ''; img.loading = 'lazy';
+    img.onerror = () => img.replaceWith(ersatz(b));
+    return img;
+  }
+  return ersatz(b);
+}
+
+function ersatz(b) {
+  const d = el('div', 'cover ersatz');
+  let h = 0; for (const c of b.id) h = (h * 31 + c.charCodeAt(0)) % 997;
+  d.style.background = FARBEN[h % FARBEN.length];
+  d.append(el('b', '', b.suchtitel), el('span', '', b.autor));
+  return d;
+}
+
+function zeichne() {
+  const q = $('suche').value.trim().toLowerCase();
+  const pruef = FILTER.find(f => f[0] === aktiv)[2];
+  const liste = buecher.filter(b => pruef(b) && (!q || (b.titel + ' ' + b.autor + ' ' + (b.genre || '')).toLowerCase().includes(q)));
+  const gruppen = new Map();
+  for (const b of liste) { if (!gruppen.has(b.kategorie)) gruppen.set(b.kategorie, []); gruppen.get(b.kategorie).push(b); }
+  const namen = [...gruppen.keys()].sort((a, b) => {
+    const i = REIHENFOLGE.indexOf(a), j = REIHENFOLGE.indexOf(b);
+    return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || a.localeCompare(b, 'de');
+  });
+  const rang = { liest: 0, naechstes: 1, gelesen: 2, da: 3, wunsch: 4 };
+  const ziel = $('regale'); ziel.replaceChildren();
+  for (const name of namen) {
+    const sec = el('section'), h = el('h2', '', name), regal = el('div', 'regal');
+    const reihe = gruppen.get(name).sort((a, b) => rang[a.status] - rang[b.status] || a.suchtitel.localeCompare(b.suchtitel, 'de'));
+    h.append(el('small', '', reihe.length + (reihe.length === 1 ? ' Buch' : ' Bücher')));
+    for (const b of reihe) {
+      const knopf = el('button', 'buch' + (b.da ? '' : ' wunsch') + (b.verliehen_an ? ' fort' : ''));
+      knopf.type = 'button';
+      knopf.setAttribute('aria-label', b.titel + ' von ' + b.autor + ', ' + STATUS[b.status] + (b.notiz ? ', mit Notizen' : notizFehlt(b) ? ', Buchnotiz fehlt' : ''));
+      knopf.title = b.titel + ' – ' + b.autor + (b.verliehen_an ? ' (verliehen an ' + b.verliehen_an + ')' : '');
+      knopf.append(coverBild(b));
+      if (b.verliehen_an) knopf.append(el('span', 'etikett verliehen', 'verliehen'));
+      else if (b.status === 'liest') knopf.append(el('span', 'etikett liest', 'lese gerade'));
+      else if (b.status === 'naechstes') knopf.append(el('span', 'etikett naechstes', 'als Nächstes'));
+      else if (!b.da && b.kauf_rang) knopf.append(el('span', 'etikett kauf', 'Kauf Nr. ' + b.kauf_rang));
+      else if (!b.da) knopf.append(el('span', 'etikett', 'Wunsch'));
+      if (b.notiz) { const p = el('span', 'punkt', '✎'); p.title = 'mit Notizen'; knopf.append(p); }
+      else if (notizFehlt(b)) { const p = el('span', 'punkt fehlt', '✎'); p.title = 'gelesen, Buchnotiz fehlt'; knopf.append(p); }
+      else if (b.recherche) { const p = el('span', 'punkt vorab', '?'); p.title = 'Vorab-Recherche, noch nicht gelesen'; knopf.append(p); }
+      knopf.onclick = () => zeige(b);
+      regal.append(knopf);
+    }
+    sec.append(h, regal); ziel.append(sec);
+  }
+  if (!liste.length) ziel.append(el('p', 'leer', buecher.length ? 'Kein Buch passt zu Filter und Suche.' : 'Keine Bücher gefunden.'));
+  $('zahl').textContent = liste.length + ' von ' + buecher.length + ' Büchern';
+  zeichneFehlliste(aktiv === 'ohne' ? namen.map(n => [n, gruppen.get(n)]) : null);
+  if (aktiv === 'verliehen') zeichneVerliehen(liste);
+}
+
+/* ---------- Verliehen: wer hat welches Buch (Namen liegen nur im Ordner des Regals, nicht im Vault) ---------- */
+function zeichneVerliehen(liste) {
+  const ziel = $('fehlliste'), box = el('div', 'fehlliste'), ul = el('ul'); ziel.replaceChildren();
+  const hinweis = el('div', '', liste.length ? 'Namen und Datum stehen nur auf diesem Rechner im Ordner des Regals, nicht im Vault.'
+    : 'Gerade ist kein Buch verliehen. Verleihen geht in der Detailansicht eines Buchs, das zuhause ist.');
+  hinweis.style.cssText = 'color:var(--leise);font-size:13px;margin-bottom:6px';
+  for (const b of [...liste].sort((x, y) => String(x.verliehen_seit).localeCompare(String(y.verliehen_seit)))) {
+    const li = el('li'), k = el('button', '', b.suchtitel); k.type = 'button'; k.onclick = () => zeige(b);
+    const tage = tageBis(b.verliehen_seit);
+    li.append(k, el('span', '', '  an ' + b.verliehen_an + ', seit ' + datum(b.verliehen_seit) + (tage != null && tage < 0 ? ' (' + -tage + (tage === -1 ? ' Tag)' : ' Tage)') : '')));
+    ul.append(li);
+  }
+  box.append(el('p', 'ueber', 'Verliehen'), hinweis, ul); ziel.append(box);
+}
+
+/* ---------- Notizen fehlen: Liste der gelesenen Bücher ohne Buchnotiz (nur Anzeige) ---------- */
+function zeichneFehlliste(gruppen) {
+  const ziel = $('fehlliste'); ziel.replaceChildren();
+  if (!gruppen || !gruppen.length) return;
+  const box = el('div', 'fehlliste'), anzahl = gruppen.reduce((s, g) => s + g[1].length, 0);
+  box.append(el('p', 'ueber', 'Notizen fehlen'),
+    el('div', 'klein', anzahl + (anzahl === 1 ? ' gelesenes Buch hat' : ' gelesene Bücher haben') + ' noch keine Buchnotiz. Notizen diktieren, dann legt Claude die Buchnotiz im Vault an. Das Regal schreibt hier nichts.'));
+  box.lastChild.style.cssText = 'color:var(--leise);font-size:13px';
+  for (const [name, reihe] of gruppen) {
+    const ul = el('ul');
+    for (const b of reihe) {
+      const li = el('li'), k = el('button', '', b.suchtitel); k.type = 'button'; k.onclick = () => zeige(b);
+      li.append(k, el('span', '', '  ' + b.autor)); ul.append(li);
+    }
+    box.append(el('h4', '', name + ' (' + reihe.length + ')'), ul);
+  }
+  ziel.append(box);
+}
+
+/* ---------- Lese-Leiste: aktuelle Bücher mit Fortschritt, Warteschlange ---------- */
+const zahl = text => { const m = String(text || '').match(/\d+/); return m ? +m[0] : null; };
+const stunden = h => h < 1 ? 'unter 1 h' : '~' + Math.round(h) + ' h';
+function datum(text) {
+  const m = String(text || '').match(/(\d{4})-(\d{2})-(\d{2})/);
+  return m ? (String(text).includes('ca.') ? 'ca. ' : '') + m[3] + '.' + m[2] + '.' + m[1] : (text || '');
+}
+function tageBis(text) {
+  const m = String(text || '').match(/(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return null;
+  const heute = new Date(); heute.setHours(0, 0, 0, 0);
+  return Math.round((new Date(+m[1], m[2] - 1, +m[3]) - heute) / 86400000);
+}
+
+/* Eigene Fristen: Die Lesezeit pro Woche wird gleichmäßig auf alle aktuellen Bücher verteilt. Ist eins
+   fertig, bekommen die übrigen seine Zeit. Die Warteschlange folgt danach Buch für Buch mit voller Lesezeit. */
+function rechnePlan() {
+  const plan = new Map(), proTag = lesen.lesezeit_pro_woche_h / 7;
+  const tempoVon = b => /englisch/i.test(b.titel) ? lesen.seiten_pro_stunde_englisch : lesen.seiten_pro_stunde;
+  let offen = buecher.filter(b => b.status === 'liest' && zahl(b.seiten))
+    .map(b => ({ b, h: Math.max(0, zahl(b.seiten) - (zahl(b.bei_seite) || 0)) / tempoVon(b) })).sort((x, y) => x.h - y.h);
+  let tage = 0, erledigt = 0;
+  const tag = t => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + Math.ceil(t)); return d; };
+  while (offen.length) {
+    const naechstes = offen[0], schritt = (naechstes.h - erledigt) * offen.length / proTag;
+    tage += schritt; erledigt = naechstes.h;
+    plan.set(naechstes.b.id, tag(tage)); offen.shift();
+  }
+  const schlange = buecher.filter(b => b.status === 'naechstes').sort((a, b) => String(a.frist).replace('ca. ', '').localeCompare(String(b.frist).replace('ca. ', '')));
+  for (const b of schlange) {
+    if (!zahl(b.seiten)) continue;
+    tage += zahl(b.seiten) / tempoVon(b) / proTag; plan.set(b.id, tag(tage));
+  }
+  return plan;
+}
+let plan = new Map();
+
+function zeichneLeiste() {
+  const ziel = $('leiste'); ziel.replaceChildren();
+  plan = rechnePlan();
+  const aktuelle = buecher.filter(b => b.status === 'liest');
+  for (const b of aktuelle) {
+    const karte = el('div', 'lese'), bild = coverBild(b), rechts = el('div');
+    bild.onclick = () => zeige(b);
+    const seiten = zahl(b.seiten), bei = zahl(b.bei_seite) || 0;
+    const tempo = /englisch/i.test(b.titel) ? lesen.seiten_pro_stunde_englisch : lesen.seiten_pro_stunde;
+    rechts.append(el('p', 'ueber', 'Lese gerade'), el('h3', '', b.suchtitel), el('div', 'klein', b.autor));
+    const balken = el('div', 'balken'), fuell = el('i');
+    const anteil = seiten ? Math.min(100, Math.round(bei / seiten * 100)) : 0;
+    fuell.style.width = anteil + '%'; balken.append(fuell);
+    balken.setAttribute('role', 'progressbar'); balken.setAttribute('aria-valuenow', anteil);
+    balken.setAttribute('aria-valuemin', 0); balken.setAttribute('aria-valuemax', 100);
+    balken.setAttribute('aria-label', 'Lesefortschritt ' + b.suchtitel);
+    const rest = seiten ? Math.max(0, seiten - bei) : null;
+    let info = seiten ? anteil + ' %, noch ' + rest + ' Seiten (' + stunden(rest / tempo) + ' bei ' + tempo + ' S./h)' : 'Seitenzahl fehlt in der Leseliste';
+    const fertig = plan.get(b.id);
+    if (fertig) info += ' · fertig etwa ' + fertig.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const zeile2 = el('div', 'klein', info);
+    zeile2.title = 'Gerechnet aus Restseiten, Lesetempo und ' + lesen.lesezeit_pro_woche_h + ' h Lesezeit pro Woche, gleichmäßig auf alle aktuellen Bücher verteilt.' + (b.frist ? ' Frist in der Leseliste: ' + datum(b.frist) + '.' : '');
+    rechts.append(balken, zeile2);
+
+    const form = el('form', 'seite'), feld = el('input'), knopf = el('button', 'knopf voll', 'Speichern'), meldung = el('span', 'klein');
+    feld.type = 'number'; feld.min = 0; feld.max = seiten || 5000; feld.value = bei; feld.required = true;
+    feld.id = 'seite-' + b.id;
+    const marke = el('label', '', 'bei Seite'); marke.htmlFor = feld.id;
+    meldung.setAttribute('role', 'status');
+    form.append(marke, feld, el('span', 'klein', seiten ? 'von ' + b.seiten : ''), knopf, meldung);
+    form.onsubmit = async e => {
+      e.preventDefault(); knopf.disabled = true; meldung.className = 'klein'; meldung.textContent = 'Speichere …';
+      try {
+        const a = await fetch('/api/seite', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Regal': '1' },
+                                             body: JSON.stringify({ id: b.id, seite: +feld.value }) });
+        const d = await a.json();
+        if (!d.ok) throw new Error(d.meldung || 'Fehler');
+        await lade();
+        const neu = document.querySelector('#seite-' + b.id);
+        if (neu) { const m = neu.parentElement.querySelector('[role=status]'); m.className = 'ok'; m.textContent = 'Gespeichert.'; }
+      } catch (f) { meldung.className = 'fehler'; meldung.textContent = f.message; knopf.disabled = false; }
+    };
+    if (STAND) rechts.append(el('div', 'klein', 'bei Seite ' + bei + (seiten ? ' von ' + b.seiten : '')));
+    else rechts.append(form);
+    karte.append(bild, rechts); ziel.append(karte);
+  }
+  const naechste = buecher.filter(b => b.status === 'naechstes').sort((a, b) => String(a.frist).replace('ca. ', '').localeCompare(String(b.frist).replace('ca. ', '')));
+  if (naechste.length) {
+    const box = el('div', 'schlange'), ol = el('ol');
+    box.append(el('p', 'ueber', 'Als Nächstes'));
+    naechste.forEach((b, i) => {
+      const li = el('li'), k = el('button', '', b.suchtitel); k.type = 'button'; k.onclick = () => zeige(b);
+      const f = plan.get(b.id);
+      li.append(el('span', 'nr', i + 1), k, el('span', 'frist', f ? 'fertig etwa ' + f.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : ''));
+      ol.append(li);
+    });
+    box.append(ol); ziel.append(box);
+  }
+}
+
+/* ---------- Schreiben in die Leseliste (nur über den lokalen Server) ---------- */
+async function sende(pfad, daten) {
+  const a = await fetch(pfad, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Regal': '1' }, body: JSON.stringify(daten) });
+  const d = await a.json();
+  if (!d.ok) throw new Error(d.meldung || 'Nicht gespeichert.');
+  return d.meldung;
+}
+
+/* ---------- Buch per ISBN hinzufügen ---------- */
+function zeigeNeu() {
+  const box = blatt('Buch hinzufügen', 'ISBN eintippen (steht hinten auf dem Buch). Das Regal sucht Titel, Autor, Seitenzahl und schlägt ein Genre vor, du prüfst und speicherst. Gesendet wird nur die ISBN.');
+  const suche = el('form', 'zeile'), isbn = el('input'), such = el('button', 'knopf voll', 'Suchen');
+  isbn.placeholder = 'ISBN, z. B. 978-3-69066-223-9'; isbn.setAttribute('aria-label', 'ISBN'); isbn.required = true;
+  isbn.style.cssText = 'flex:1;background:#17120d;border:1px solid var(--linie);color:var(--text);border-radius:6px;padding:6px 8px;font:inherit';
+  suche.append(isbn, such);
+  const meldung = el('p', 'klein'); meldung.setAttribute('role', 'status'); meldung.style.margin = '10px 0 0';
+  const form = el('form', 'formular'); form.hidden = true;
+  const felder = {};
+  const feld = (name, text, art) => {
+    const l = el('label', '', text), i = el(art === 'select' ? 'select' : 'input');
+    i.id = 'neu-' + name; l.htmlFor = i.id; if (art === 'number') { i.type = 'number'; i.min = 0; i.max = 5000; }
+    felder[name] = i; form.append(l, i); return i;
+  };
+  feld('titel', 'Titel').required = true; feld('autor', 'Autor').required = true; feld('seiten', 'Seiten', 'number');
+  const kat = feld('kategorie', 'Kategorie', 'select');
+  for (const k of REIHENFOLGE) kat.append(new Option(k, k));
+  const genre = feld('genre', 'Genre'); genre.maxLength = 80; genre.placeholder = 'z. B. Sachbuch › Psychologie';
+  const st = feld('status', 'Status', 'select');
+  for (const [w, t] of [['wunsch', 'Wunschliste'], ['da', 'Zuhause, ungelesen'], ['liest', 'Lese gerade']]) st.append(new Option(t, w));
+  const bei = feld('bei_seite', 'bei Seite', 'number'); bei.value = 0;
+  const beiMarke = form.querySelector('label[for=neu-bei_seite]');
+  const zeigeBei = () => { bei.hidden = beiMarke.hidden = st.value !== 'liest'; }; st.onchange = zeigeBei; zeigeBei();
+  const speichern = el('button', 'knopf voll', 'In die Leseliste eintragen'); speichern.style.gridColumn = '2'; speichern.style.justifySelf = 'start';
+  form.append(speichern);
+  box.append(suche, meldung, form);
+  suche.onsubmit = async e => {
+    e.preventDefault(); such.disabled = true; meldung.className = 'klein'; meldung.textContent = 'Suche …';
+    try {
+      const d = await (await fetch('/api/isbn?isbn=' + encodeURIComponent(isbn.value))).json();
+      if (!d.isbn) throw new Error(d.meldung || 'Suche fehlgeschlagen.');
+      felder.titel.value = d.titel || ''; felder.autor.value = d.autor || ''; felder.seiten.value = d.seiten || '';
+      genre.value = d.genre || '';
+      const katPasst = REIHENFOLGE.includes(d.kategorie); if (katPasst) kat.value = d.kategorie;
+      form.dataset.isbn = d.isbn; form.hidden = false;
+      meldung.textContent = d.meldung || 'Gefunden bei: ' + d.quelle + (d.jahr ? ' (Ausgabe von ' + d.jahr + ')' : '') + '. '
+        + (d.genre ? 'Genre-Vorschlag aus ' + d.genre_aus + '.' : 'Kein Genre-Vorschlag gefunden.')
+        + (katPasst ? ' Kategorie danach vorgewählt.' : ' Kategorie bitte selbst wählen.') + ' Bitte prüfen und ergänzen.';
+      (d.titel ? kat : felder.titel).focus();
+    } catch (f) { meldung.className = 'fehler'; meldung.textContent = f.message; }
+    such.disabled = false;
+  };
+  form.onsubmit = async e => {
+    e.preventDefault(); speichern.disabled = true;
+    try {
+      const text = await sende('/api/buch', { isbn: form.dataset.isbn, titel: felder.titel.value, autor: felder.autor.value,
+        seiten: felder.seiten.value, kategorie: kat.value, genre: genre.value, status: st.value, bei_seite: bei.value });
+      meldung.className = 'ok'; meldung.textContent = text + ' Cover wird gesucht.'; form.hidden = true; isbn.value = '';
+      await lade();
+    } catch (f) { meldung.className = 'fehler'; meldung.textContent = f.message; }
+    speichern.disabled = false;
+  };
+  $('dialog').showModal(); isbn.focus();
+}
+
+/* ---------- Offene Umsetzungspunkte aus den Buchnotizen ---------- */
+function offenePunkte(b) {
+  if (!b.notiz) return [];
+  const m = b.notiz.match(/^##\s+Umsetzung[^\n]*\n([\s\S]*?)(?=^##\s|\s*$(?![\s\S]))/m);
+  if (!m) return [];
+  return m[1].split('\n').map(z => z.match(/^\s*[-*]\s+\[ \]\s+(.*)/)).filter(Boolean).map(x => x[1]);
+}
+function blatt(titel, klein) {
+  const d = $('dialog'); d.replaceChildren();
+  const zu = el('button', 'zu', '×'); zu.type = 'button'; zu.setAttribute('aria-label', 'Schließen'); zu.onclick = () => d.close();
+  const box = el('div', 'blatt'), h = el('h3', '', titel); h.id = 'd-titel';
+  box.append(h, el('p', 'klein', klein)); d.append(zu, box);
+  return box;
+}
+function zeigeUmsetzung() {
+  const mit = buecher.map(b => [b, offenePunkte(b)]).filter(x => x[1].length);
+  const box = blatt('Offene Umsetzungspunkte', 'Alle noch nicht abgehakten Kästchen aus „Umsetzung / Was ich daraus mache“ deiner Buchnotizen. Abhaken geht in Obsidian.');
+  for (const [b, punkte] of mit) {
+    const h = el('h4'), k = el('button', '', b.suchtitel + ' (' + punkte.length + ')'); k.type = 'button'; k.onclick = () => zeige(b);
+    h.append(k);
+    const ul = el('ul');
+    for (const p of punkte) { const li = el('li'); li.innerHTML = inline(p); ul.append(li); }
+    box.append(h, ul);
+  }
+  if (!mit.length) box.append(el('p', '', 'Keine offenen Punkte. Entweder ist alles erledigt oder es gibt noch keine Buchnotizen mit Umsetzung.'));
+  $('dialog').showModal(); $('dialog').scrollTop = 0;
+}
+
+/* ---------- Wiedervorlage: täglich wechselnd eine Kernaussage oder ein offener Umsetzungspunkt (nur lesen) ---------- */
+function kernaussage(b) {
+  const m = (b.notiz || '').match(/^##\s+Kernaussage[^\n]*\n+([^\n]+)/m);
+  return m && !m[1].startsWith('#') ? m[1].trim() : '';
+}
+function wiederKandidaten() {
+  /* Nur echte Buchnotizen. Vorab-Recherchen zu ungelesenen Büchern bleiben draußen. */
+  const liste = [];
+  for (const b of buecher) {
+    if (!b.notiz) continue;
+    const kern = kernaussage(b);
+    if (kern) liste.push({ b, art: 'Kernaussage', text: kern });
+    for (const p of offenePunkte(b)) liste.push({ b, art: 'Offener Umsetzungspunkt', text: p });
+  }
+  /* Feste, vom Inhalt abgeleitete Reihenfolge, damit sich die Bücher von Tag zu Tag abwechseln. */
+  const wert = k => { let h = 7; for (const c of k.b.id + k.text) h = (h * 31 + c.charCodeAt(0)) % 1000003; return h; };
+  return liste.sort((x, y) => wert(x) - wert(y) || x.text.localeCompare(y.text));
+}
+let wiederVersatz = 0;
+function zeichneWieder() {
+  const ziel = $('wieder'); ziel.replaceChildren();
+  const liste = wiederKandidaten();
+  if (!liste.length) return;
+  const heute = new Date(), tag = Math.floor(Date.UTC(heute.getFullYear(), heute.getMonth(), heute.getDate()) / 86400000);
+  const k = liste[(tag + wiederVersatz) % liste.length];
+  const box = el('div', 'wieder'), text = el('p', 'text'), fuss = el('div', 'fuss');
+  text.innerHTML = inline(k.text);
+  const buch = el('button', 'buchlink', k.b.suchtitel); buch.type = 'button'; buch.onclick = () => zeige(k.b);
+  const weiter = el('button', 'knopf', 'Anderer Punkt'); weiter.type = 'button';
+  weiter.title = 'Zeigt einen anderen Punkt. Morgen wechselt der Kasten von selbst.';
+  weiter.onclick = () => { wiederVersatz++; zeichneWieder(); $('wieder').querySelector('.knopf').focus(); };
+  fuss.append(el('span', '', k.art + ' aus'), buch, el('span', '', k.b.autor));
+  if (liste.length > 1) fuss.append(weiter);
+  box.append(el('p', 'ueber', 'Heute wieder ansehen'), text, fuss); ziel.append(box);
+}
+
+/* ---------- Kaufliste: Rangfolge aus der Tabelle „Kaufliste“ der Leseliste ---------- */
+function bestellLinks(b) {
+  const suche = encodeURIComponent(b.suchtitel + ' ' + b.autor.split(',')[0]);
+  const a1 = el('a', '', b.link && b.link.includes('amazon.') ? 'Bei Amazon ansehen' : 'Bei Amazon suchen');
+  a1.href = b.link && b.link.includes('amazon.') ? b.link : 'https://www.amazon.de/s?k=' + suche + '&i=stripbooks';
+  const a2 = el('a', 'zweit', 'Bei Hugendubel suchen');
+  a2.href = b.link && b.link.includes('hugendubel.') ? b.link : 'https://www.hugendubel.de/de/search?q=' + suche;
+  for (const a of [a1, a2]) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+  return [a1, a2];
+}
+const kaufliste = () => buecher.filter(b => b.kauf_rang && !b.da).sort((a, b) => a.kauf_rang - b.kauf_rang);
+
+function zeigeKaufen(meldung, fehler) {
+  const liste = kaufliste();
+  const box = blatt('Als Nächstes kaufen', STAND ? 'Meine Kaufliste, Stand: ' + STAND + '.' : 'Die Rangfolge steht in der Tabelle „Kaufliste“ der Leseliste. Die Knöpfe hier ändern genau diese Tabelle (mit Sicherungskopie). Ist ein Buch zuhause, verschwindet es von der Liste.');
+  const status = el('p', fehler ? 'fehler' : 'ok', meldung || ''); status.setAttribute('role', 'status'); status.style.margin = '0 0 4px'; status.style.fontSize = '13px';
+  box.append(status);
+  const schicke = async daten => {
+    for (const x of box.querySelectorAll('button')) x.disabled = true;
+    try { const text = await sende('/api/kauf', daten); await lade(); zeigeKaufen(text); }
+    catch (f) { await lade(); zeigeKaufen(f.message, true); }
+  };
+  liste.forEach((b, n) => {
+    if (n === 3) { const p = el('p', 'ueber', 'Danach'); p.style.margin = '16px 0 0'; box.append(p); }
+    const karte = el('div', 'kauf' + (n > 2 ? ' spaeter' : '')), mitte = el('div'), h = el('h4'), t = el('button', '', b.suchtitel);
+    t.type = 'button'; t.onclick = () => zeige(b); h.append(t);
+    mitte.append(h, el('p', 'klein', b.autor + (b.seiten ? ' · ' + b.seiten + ' Seiten' : '') + (b.recherche ? ' · Vorab-Recherche vorhanden' : '')));
+    if (b.kauf_warum) mitte.append(el('p', 'warum', b.kauf_warum));
+    const reihe = el('div', 'reihe');
+    if (!b.ohne_link) for (const a of bestellLinks(b)) { a.className = 'knopf' + (a.className ? '' : ' voll'); reihe.append(a); }
+    const knopf = (text, name, aktion, aus) => {
+      const k = el('button', 'knopf', text); k.type = 'button'; k.setAttribute('aria-label', b.suchtitel + ' ' + name); k.title = name;
+      k.disabled = !!aus; k.onclick = () => schicke({ id: b.id, aktion }); reihe.append(k);
+    };
+    if (!STAND) { knopf('↑', 'nach oben', 'hoch', n === 0); knopf('↓', 'nach unten', 'runter', n === liste.length - 1); knopf('Entfernen', 'von der Kaufliste nehmen', 'weg'); }
+    mitte.append(reihe); karte.append(el('div', 'rang', n + 1), coverBild(b), mitte); box.append(karte);
+  });
+  if (!liste.length) box.append(el('p', '', 'Die Kaufliste ist noch leer.' + (STAND ? '' : ' Wähle unten ein Wunschbuch aus.')));
+
+  const frei = buecher.filter(b => !b.da && !b.kauf_rang).sort((a, b) => a.suchtitel.localeCompare(b.suchtitel, 'de'));
+  if (frei.length && !STAND) {
+    const form = el('form', 'formular'), wahl = el('select'), warum = el('input'), dazu = el('button', 'knopf voll', 'Auf die Kaufliste');
+    wahl.id = 'kauf-buch'; warum.id = 'kauf-warum'; warum.maxLength = 160; warum.placeholder = 'z. B. passt zum Online-Kurs (freiwillig)';
+    for (const b of frei) wahl.append(new Option(b.suchtitel + ' – ' + b.autor, b.id));
+    const m1 = el('label', '', 'Wunschbuch'), m2 = el('label', '', 'Warum'); m1.htmlFor = wahl.id; m2.htmlFor = warum.id;
+    dazu.style.gridColumn = '2'; dazu.style.justifySelf = 'start';
+    form.append(m1, wahl, m2, warum, dazu);
+    form.onsubmit = e => { e.preventDefault(); schicke({ id: wahl.value, aktion: 'dazu', warum: warum.value }); };
+    box.append(el('p', 'ueber', 'Buch ergänzen'), form); form.previousSibling.style.margin = '18px 0 0';
+  }
+  $('dialog').showModal(); $('dialog').scrollTop = 0;
+}
+
+/* ---------- Statistik ---------- */
+function zeigeStatistik() {
+  const box = blatt('Statistik', STAND ? 'Stand: ' + STAND + '.' : 'Stand der Leseliste im Vault.');
+  const gelesen = buecher.filter(b => b.status === 'gelesen'), wunsch = buecher.filter(b => !b.da);
+  const stapel = buecher.filter(b => b.da && b.status !== 'gelesen');
+  const restSeiten = stapel.reduce((s, b) => s + Math.max(0, (zahl(b.seiten) || 0) - (zahl(b.bei_seite) || 0)), 0);
+  const wochen = Math.ceil(restSeiten / lesen.seiten_pro_stunde / lesen.lesezeit_pro_woche_h);
+  const kacheln = el('div', 'kacheln');
+  for (const [wert, name] of [[buecher.length, 'Bücher gesamt'], [gelesen.length, 'gelesen'], [stapel.length, 'zuhause, ungelesen'],
+       [wunsch.length, 'Wunschliste'], [buecher.filter(b => b.notiz).length, 'mit Buchnotiz'], [buecher.filter(notizFehlt).length, 'gelesen, Notiz fehlt'], [restSeiten.toLocaleString('de-DE'), 'Seiten warten zuhause']]) {
+    if (STAND && /notiz/i.test(name)) continue;
+    const k = el('div', 'kachel'); k.append(el('b', '', wert), el('span', '', name)); kacheln.append(k);
+  }
+  box.append(kacheln);
+  box.append(el('p', 'klein', 'Der ungelesene Stapel zuhause reicht bei ' + lesen.lesezeit_pro_woche_h + ' h pro Woche und ' + lesen.seiten_pro_stunde + ' Seiten pro Stunde für rund ' + wochen + ' Wochen. Gelesene Seiten lassen sich nicht zählen, weil die Tabelle „Gelesen“ keine Seitenzahlen hat.'));
+  const seit = tage => { const g = Date.now() - tage * 86400000; return verlauf.filter(v => new Date(v.zeit) >= g).reduce((s, v) => s + Math.max(0, v.auf - v.von), 0); };
+  const s7 = seit(7), s30 = seit(30);
+  if (!STAND) box.append(el('p', 'klein', verlauf.length
+    ? 'Lese-Verlauf (aus deinen gespeicherten Seitenständen): ' + s7 + ' Seiten in den letzten 7 Tagen, ' + s30 + ' in den letzten 30 Tagen. Das entspricht bei ' + lesen.seiten_pro_stunde + ' S./h rund ' + (s7 / lesen.seiten_pro_stunde).toFixed(1).replace('.', ',') + ' h in 7 Tagen, dein Ziel sind ' + lesen.lesezeit_pro_woche_h + ' h.'
+    : 'Lese-Verlauf: noch leer. Er füllt sich, sobald du Seitenstände im Regal speicherst.'));
+  const t = el('table'), kopf = el('tr');
+  for (const s of ['Kategorie', 'gelesen', 'ungelesen zuhause', 'Wunsch', 'gesamt']) { const th = el('th', '', s); th.scope = 'col'; kopf.append(th); }
+  const thead = el('thead'); thead.append(kopf); const tbody = el('tbody'); t.append(thead, tbody);
+  const namen = [...new Set(buecher.map(b => b.kategorie))].sort((a, b) => {
+    const i = REIHENFOLGE.indexOf(a), j = REIHENFOLGE.indexOf(b); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j);
+  });
+  for (const n of namen) {
+    const r = el('tr'), in_ = l => l.filter(b => b.kategorie === n).length;
+    for (const w of [n, in_(gelesen), in_(stapel), in_(wunsch), in_(buecher)]) r.append(el('td', '', w));
+    tbody.append(r);
+  }
+  const fuss = el('tfoot'), fr = el('tr');
+  for (const w of ['Summe', gelesen.length, stapel.length, wunsch.length, buecher.length]) fr.append(el('td', '', w));
+  fuss.append(fr); t.append(fuss); box.append(t);
+  $('dialog').showModal(); $('dialog').scrollTop = 0;
+}
+
+/* ---------- Detailansicht ---------- */
+function zeile(dl, name, wert) { if (wert) { dl.append(el('dt', '', name), el('dd', '', String(wert))); } }
+
+function zeige(b) {
+  const d = $('dialog'); d.replaceChildren();
+  const zu = el('button', 'zu', '×'); zu.type = 'button'; zu.setAttribute('aria-label', 'Schließen'); zu.onclick = () => d.close();
+  const box = el('div', 'detail'), links = el('div', 'links'), rechts = el('div');
+  const kaufen = el('div', 'kaufen');
+  if (!b.ohne_link) kaufen.append(...bestellLinks(b));
+  if (b.notiz_pfad) {
+    const o = el('a', 'zweit', 'Notiz in Obsidian öffnen');
+    o.href = 'obsidian://open?vault=' + encodeURIComponent(vault) + '&file=' + encodeURIComponent(b.notiz_pfad);
+    kaufen.append(o);
+  }
+  links.append(coverBild(b), kaufen);
+  if (!b.cover && !STAND) links.append(el('div', 'tipp', 'Eigenes Cover: Bild als „' + b.suchtitel.replace(/[:\/\\?*"<>|]/g, ' ').replace(/\s+/g, ' ') + '.jpg“ in den Ordner cover\\eigene legen und die Seite neu laden.'));
+
+  const t = el('h3', '', b.titel); t.id = 'd-titel';
+  const marken = el('div', 'marken');
+  marken.append(el('span', 'marke an', STATUS[b.status]));
+  if (b.status !== 'wunsch' && b.status !== 'da') marken.append(el('span', 'marke', b.da ? 'zuhause' : 'noch nicht zuhause'));
+  marken.append(el('span', 'marke', b.kategorie));
+  if (b.kauf_rang && !b.da) marken.append(el('span', 'marke', 'Kaufliste Platz ' + b.kauf_rang));
+  if (notizFehlt(b)) marken.append(el('span', 'marke', 'Buchnotiz fehlt'));
+  if (b.verliehen_an) marken.append(el('span', 'marke an', 'verliehen'));
+  const dl = el('dl');
+  if (b.verliehen_an) zeile(dl, 'Verliehen an', b.verliehen_an + (b.verliehen_seit ? ', seit ' + datum(b.verliehen_seit) : ''));
+  zeile(dl, 'Erschienen', b.jahr);
+  zeile(dl, 'Genre', b.genre);
+  zeile(dl, 'Seiten', b.seiten);
+  if (b.status === 'liest') zeile(dl, 'Stand', b.bei_seite ? 'Seite ' + b.bei_seite : '');
+  zeile(dl, 'Frist', b.frist);
+  zeile(dl, 'Warum', b.warum);
+  if (b.kauf_rang && !b.da) zeile(dl, 'Kaufen, weil', b.kauf_warum);
+  zeile(dl, 'Gelesen', b.gelesen_am);
+  zeile(dl, 'Bewertung', b.bewertung ? '★'.repeat(+b.bewertung) + '☆'.repeat(Math.max(0, 5 - b.bewertung)) : '');
+  rechts.append(t, el('p', 'autor', b.autor), marken, dl);
+
+  const aktionen = el('div', 'aktionen'), antwort = el('span', 'klein'); antwort.setAttribute('role', 'status');
+  const aktion = (text, name, frage, pfad) => {
+    const k = el('button', 'knopf', text); k.type = 'button';
+    k.onclick = async () => {
+      if (frage && !confirm(frage)) return;
+      for (const x of aktionen.querySelectorAll('button')) x.disabled = true;
+      try {
+        const meldung = await sende(pfad || '/api/status', { id: b.id, aktion: name });
+        await lade(); const neu = buecher.find(x => x.id === b.id);
+        if (neu) { zeige(neu); const s = $('dialog').querySelector('.aktionen [role=status]'); if (s) { s.className = 'ok'; s.textContent = meldung; } }
+      } catch (f) { antwort.className = 'fehler'; antwort.textContent = f.message; for (const x of aktionen.querySelectorAll('button')) x.disabled = false; }
+    };
+    aktionen.append(k);
+  };
+  if (!b.da) aktion('Ist jetzt zuhause', 'zuhause');
+  if (!b.da) aktion(b.kauf_rang ? 'Von der Kaufliste nehmen' : 'Auf die Kaufliste', b.kauf_rang ? 'weg' : 'dazu', null, '/api/kauf');
+  if (b.status !== 'liest' && b.status !== 'gelesen') aktion('Jetzt lesen', 'lesen');
+  if (b.status !== 'gelesen') aktion('Fertig gelesen', 'fertig', '„' + b.suchtitel + '“ in der Leseliste als gelesen eintragen?');
+  aktionen.append(antwort);
+  if (!b.ohne_link && !STAND) rechts.append(aktionen);
+
+  if (b.da && !STAND) {  /* Verleihen: Name bleibt im Ordner des Regals, der Vault wird nicht angefasst */
+    const form = el('form', 'verleih'), wer = el('input'), k = el('button', 'knopf', b.verliehen_an ? 'Ist zurück' : 'Verleihen'), m = el('span', 'klein');
+    m.setAttribute('role', 'status'); wer.id = 'verleih-an'; wer.maxLength = 60; wer.required = true; wer.placeholder = 'Name';
+    if (b.verliehen_an) form.append(el('span', '', 'Verliehen an ' + b.verliehen_an + '.'), k, m);
+    else { const l = el('label', '', 'Verliehen an'); l.htmlFor = wer.id; form.append(l, wer, k, m); }
+    form.onsubmit = async e => {
+      e.preventDefault(); k.disabled = true;
+      try {
+        const text = await sende('/api/verleih', { id: b.id, aktion: b.verliehen_an ? 'zurueck' : 'verleihen', an: wer.value });
+        await lade(); const neu = buecher.find(x => x.id === b.id);
+        if (neu) { zeige(neu); const s = $('dialog').querySelector('.verleih [role=status]'); if (s) { s.className = 'ok'; s.textContent = text; } }
+      } catch (f) { m.className = 'fehler'; m.textContent = f.message; k.disabled = false; }
+    };
+    rechts.append(form);
+  }
+
+  if (b.recherche) {
+    const k = el('div', 'kasten'); k.append(el('h4', '', 'Vorab-Recherche (noch nicht gelesen)'));
+    const md = el('div', 'md'); md.innerHTML = markdown(b.recherche); k.append(md);
+    const o = el('a', 'quelle', 'Recherche in Obsidian öffnen');
+    o.href = 'obsidian://open?vault=' + encodeURIComponent(vault) + '&file=' + encodeURIComponent(b.recherche_pfad);
+    k.append(o); rechts.append(k);
+  }
+  if (b.notiz) {
+    const k = el('div', 'kasten'); k.append(el('h4', '', 'Aus meinem Vault'));
+    const md = el('div', 'md'); md.innerHTML = markdown(b.notiz); k.append(md); rechts.append(k);
+  }
+  if (b.beschreibung) {
+    const k = el('div', 'kasten'); k.append(el('h4', '', 'Kurzbeschreibung'));
+    const p = el('p', '', b.beschreibung.length > 900 ? b.beschreibung.slice(0, 900).replace(/\s+\S*$/, '') + ' …' : b.beschreibung);
+    p.style.margin = '0 0 6px';
+    k.append(p, el('div', 'quelle', 'Quelle: ' + (b.quelle || 'Buchdatenbank') + ' (kann von deiner Ausgabe abweichen)'));
+    rechts.append(k);
+  } else if (!b.notiz && !b.recherche) {
+    const k = el('div', 'kasten');
+    k.append(el('div', 'quelle', STAND ? 'Keine Kurzbeschreibung gefunden.' : 'Noch keine Notizen und keine Kurzbeschreibung gefunden.')); rechts.append(k);
+  }
+  if (notizFehlt(b)) {
+    const k = el('div', 'kasten'); k.append(el('h4', '', 'Buchnotiz fehlt'));
+    k.append(el('div', 'quelle', 'Gelesen, aber noch ohne Buchnotiz im Vault. Notizen diktieren, dann legt Claude die Buchnotiz an und trägt sie in der Leseliste ein.'));
+    rechts.append(k);
+  }
+  box.append(links, rechts); d.append(zu, box);
+  d.showModal(); d.scrollTop = 0;
+}
+
+/* ---------- kleines Markdown für die Buchnotizen ---------- */
+function esc(s) { return s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function inline(s) {
+  return esc(s)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '<span class="wl">$2</span>')
+    .replace(/\[\[([^\]]+)\]\]/g, (m, z) => '<span class="wl">' + z.split('/').pop() + '</span>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" style="color:inherit">$1</a>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[\s(„])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
+}
+function markdown(text) {
+  const aus = [], stapel = [];
+  const schliesse = bis => { while (stapel.length > bis) aus.push('</li></' + stapel.pop().art + '>'); };
+  const zeilen = text.split('\n');
+  for (let i = 0; i < zeilen.length; i++) {
+    const z = zeilen[i];
+    let m;
+    if (!z.trim()) { continue; }
+    if ((m = z.match(/^(#{2,4})\s+(.*)/))) { schliesse(0); aus.push('<h' + (m[1].length + 2) + '>' + inline(m[2]) + '</h' + (m[1].length + 2) + '>'); continue; }
+    if (z.startsWith('|')) {
+      schliesse(0);
+      const reihen = [];
+      while (i < zeilen.length && zeilen[i].startsWith('|')) { reihen.push(zeilen[i]); i++; } i--;
+      let h = '<table>';
+      reihen.forEach((r, n) => {
+        const zellen = r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+        if (zellen.every(c => /^:?-+:?$/.test(c))) return;
+        h += '<tr>' + zellen.map(c => (n === 0 ? '<th>' : '<td>') + inline(c) + (n === 0 ? '</th>' : '</td>')).join('') + '</tr>';
+      });
+      aus.push(h + '</table>'); continue;
+    }
+    if (z.startsWith('>')) {
+      schliesse(0);
+      const teile = [];
+      while (i < zeilen.length && zeilen[i].startsWith('>')) { teile.push(zeilen[i].replace(/^>\s?/, '')); i++; } i--;
+      const kopf = teile[0].match(/^\[!\w+\]\s*(.*)/);
+      aus.push('<blockquote>' + (kopf ? '<strong>' + inline(kopf[1]) + '</strong><br>' + teile.slice(1).map(inline).join('<br>') : teile.map(inline).join('<br>')) + '</blockquote>');
+      continue;
+    }
+    if ((m = z.match(/^(\s*)([-*]|\d+\.)\s+(.*)/))) {
+      const tiefe = Math.floor(m[1].replace(/\t/g, '  ').length / 2), art = /\d/.test(m[2]) ? 'ol' : 'ul';
+      let inhalt = m[3].replace(/^\[( |x)\]\s*/, (x, c) => c === 'x' ? '☑ ' : '☐ ');
+      if (stapel.length > tiefe + 1) schliesse(tiefe + 1);
+      if (stapel.length === tiefe + 1) aus.push('</li><li>');
+      else { stapel.push({ art }); aus.push('<' + art + '><li>'); }
+      aus.push(inline(inhalt)); continue;
+    }
+    schliesse(0); aus.push('<p>' + inline(z) + '</p>');
+  }
+  schliesse(0);
+  return aus.join('');
+}
+
+/* ---------- Laden ---------- */
+async function lade() {
+  try {
+    const antwort = await fetch(STAND ? 'daten.json' : '/api/buecher', { cache: 'no-store' });
+    if (antwort.status === 401) return location.reload(); // Anmeldung abgelaufen: zur Code-Eingabe
+    const d = await antwort.json();
+    if (d.fehler) throw new Error(d.fehler);
+    buecher = d.buecher; vault = d.vault; lesen = d.lesen || lesen; verlauf = d.verlauf || [];
+    zeichne();
+    if (!document.activeElement || !document.activeElement.closest('#leiste')) zeichneLeiste();
+    if (STAND) {  /* Schnappschuss: nur ansehen */
+      const kauf = kaufliste().length, ohne = buecher.filter(b => !b.cover).length;
+      $('k-kaufen').textContent = 'Kaufen' + (kauf ? ' (' + kauf + ')' : '');
+      $('hinweis').textContent = 'Stand: ' + STAND + '. Nur zum Ansehen, Änderungen gehen am PC.' + (ohne ? ' ' + ohne + ' ohne Cover (gezeichneter Einband).' : '');
+      return;
+    }
+    const offen = buecher.reduce((s, b) => s + offenePunkte(b).length, 0);
+    $('k-umsetzung').textContent = 'Umsetzung' + (offen ? ' (' + offen + ')' : '');
+    const kauf = kaufliste().length, fehlt = buecher.filter(notizFehlt).length;
+    $('k-kaufen').textContent = 'Kaufen' + (kauf ? ' (' + kauf + ')' : '');
+    $('filter').querySelector('[data-id=ohne]').textContent = 'Notizen fehlen' + (fehlt ? ' (' + fehlt + ')' : '');
+    const fort = buecher.filter(b => b.verliehen_an).length;
+    $('filter').querySelector('[data-id=verliehen]').textContent = 'Verliehen' + (fort ? ' (' + fort + ')' : '');
+    zeichneWieder();
+    clearTimeout(timer);
+    if (d.laedt) {
+      $('hinweis').textContent = 'Hole Cover und Buchinfos' + (d.offen ? ' (noch ' + d.offen + ')' : '') + ' …';
+      timer = setTimeout(lade, 4000);
+    } else {
+      const ohne = buecher.filter(b => !b.cover).length;
+      $('hinweis').textContent = 'Stand: frisch aus dem Vault gelesen.' + (ohne ? ' ' + ohne + ' ohne Cover (gezeichneter Einband).' : '') + ' Klick auf ein Buch für Details.';
+    }
+  } catch (f) {
+    $('hinweis').textContent = 'Konnte die Bücher nicht laden: ' + f.message;
+  }
+}
+
+for (const [id, name] of FILTER) {
+  const k = el('button', '', name); k.type = 'button'; k.dataset.id = id; k.setAttribute('aria-pressed', id === aktiv);
+  k.onclick = () => { aktiv = id; for (const x of $('filter').children) x.setAttribute('aria-pressed', x.dataset.id === id); zeichne(); };
+  $('filter').append(k);
+}
+$('suche').addEventListener('input', zeichne);
+$('k-kaufen').onclick = () => zeigeKaufen();
+$('k-statistik').onclick = zeigeStatistik;
+if (STAND) { for (const id of ['k-neu', 'k-umsetzung', 'k-handy']) $(id).remove(); $('hinweis').textContent = 'Lade …'; }
+else { $('k-neu').onclick = zeigeNeu; $('k-umsetzung').onclick = zeigeUmsetzung; }
+/* Knopf „Handy“: nur am PC selbst (dort antwortet /api/zugang), zeigt Adresse und Zugangscode */
+if (!STAND) fetch('/api/zugang').then(a => a.ok ? a.json() : null).then(z => {
+  if (!z) return;
+  $('k-handy').hidden = false;
+  $('k-handy').onclick = () => {
+    const box = blatt('Regal auf dem iPhone', 'Geht nur im selben WLAN und solange das Regal am PC läuft. Die Verbindung ist unverschlüsselt, deshalb nicht in fremden Netzen nutzen.');
+    if (!z.netz) {
+      box.append(el('p', '', 'Das Regal läuft gerade nur auf diesem PC. Für das iPhone mit „Buecherregal starten (mit Handy).bat“ starten.'));
+    } else {
+      box.append(el('p', '', '1. Am iPhone in Safari diese Adresse öffnen:'));
+      for (const a of z.adressen) { const p = el('p', '', a); p.style.cssText = 'font:600 18px ui-monospace,Consolas,monospace;margin:4px 0'; box.append(p); }
+      if (!z.adressen.length) box.append(el('p', 'fehler', 'Keine Adresse im Heimnetz gefunden. Ist der PC mit dem WLAN oder Netzwerk verbunden?'));
+      box.append(el('p', '', '2. Diesen Zugangscode eingeben (einmal pro Gerät):'));
+      const c = el('p', '', z.code); c.style.cssText = 'font:600 24px ui-monospace,Consolas,monospace;letter-spacing:4px;margin:4px 0'; box.append(c);
+      box.append(el('p', '', '3. In Safari auf „Teilen“ tippen und „Zum Home-Bildschirm“ wählen. Dann hat das Regal ein eigenes Symbol. Fragt es dort noch einmal nach dem Code, ihn einmal neu eingeben.'));
+    }
+    $('dialog').showModal();
+  };
+}).catch(() => {});
+$('dialog').addEventListener('click', e => { if (e.target === $('dialog')) $('dialog').close(); });
+lade();
+</script>
+</body>
+</html>
